@@ -195,10 +195,10 @@ class BarGraphVector(LabeledBarGraphVector):
                 )
 
                 # Get the graph width (dimension 1) - cache for reuse
-                num_displayed_bars = graph.get_size()[1]
-                start_idx = self.MAX_SAMPLES - num_displayed_bars
+                num_displayed_bars = graph.get_size()[1] // (graph.bar_width or 1)
+                start_idx = max(0, self.MAX_SAMPLES - num_displayed_bars)
 
-                visible_graph_data = self.graph_data[graph_idx][start_idx - 1 :]
+                visible_graph_data = self.graph_data[graph_idx][max(0, start_idx - 1) :]
                 local_top_value.append(max(visible_graph_data))
                 graph_display_data.append(
                     (graph_idx, graph, start_idx, num_displayed_bars)
@@ -217,7 +217,9 @@ class BarGraphVector(LabeledBarGraphVector):
             if entry is None:
                 continue
             graph_idx, graph, start_idx, num_displayed_bars = entry
-            bars = []
+            bars = [
+                [0, 0] for _ in range(max(0, num_displayed_bars - self.MAX_SAMPLES))
+            ]
             # Determine bar color alternation pattern
             swap = self.color_counter_vector[graph_idx] % 2 == 1
             for n in range(start_idx, self.MAX_SAMPLES):

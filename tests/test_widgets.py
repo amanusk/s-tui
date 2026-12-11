@@ -189,6 +189,25 @@ class TestBarGraphVector:
         assert len(bv.graph_data[0]) == BarGraphVector.MAX_SAMPLES
         assert all(v == 0 for v in bv.graph_data[0])
 
+    @pytest.mark.parametrize("extra_columns", [1, BarGraphVector.MAX_SAMPLES + 1])
+    def test_wide_graph_displays_each_sample_once(self, mock_source, extra_columns):
+        mock_source.get_threshold_list.return_value = []
+        mock_source.sensor_available = [True]
+        bv = BarGraphVector(
+            mock_source,
+            ["colA", "colB", "smA", "smB"],
+            graph_count=1,
+            visible_graph_list=[True],
+        )
+        graph = bv.bar_graph_vector[0]
+        size = (bv.MAX_SAMPLES + extra_columns, 4)
+        graph.render(size)
+        bv.update()
+
+        bars, _, _ = graph.get_data(size)
+        assert len(bars) == size[0]
+        assert [idx for idx, bar in enumerate(bars) if any(bar)] == [size[0] - 1]
+
     def test_alert_colors_default(self, mock_source):
         """When no alert_colors given, falls back to regular_colors."""
         bv = BarGraphVector(
