@@ -21,16 +21,16 @@ from tests.conftest import SensorTemperature
 
 
 class TestUtilSourceFailures:
-    def test_cpu_percent_missing_attribute(self, mocker):
-        """If psutil has no cpu_percent, UtilSource should be unavailable."""
-        mocker.patch("psutil.cpu_count", return_value=4)
-        mocker.patch("psutil.cpu_percent", side_effect=AttributeError)
-        # The __init__ checks hasattr, not calls it directly in the normal path,
-        # but we still shouldn't crash
+    def test_cpu_percent_missing_attribute(self, monkeypatch):
+        """If psutil has no cpu_percent, UtilSource should be unavailable.
+
+        The attribute has to be deleted outright: mocking it with an
+        AttributeError side effect still leaves it present, so hasattr
+        stays True and the missing-attribute path is never exercised.
+        """
+        monkeypatch.delattr("psutil.cpu_percent")
         src = UtilSource()
-        # Source may or may not be available depending on hasattr check,
-        # but it should not raise
-        assert isinstance(src, UtilSource)
+        assert src.get_is_available() is False
 
 
 # ---------------------------------------------------------------------------
