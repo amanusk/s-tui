@@ -18,7 +18,7 @@ Stress-Terminal UI, s-tui, monitors CPU temperature, frequency, power and utiliz
   - [What it does](#what-it-does)
   - [Usage](#usage)
   - [Simple installation](#simple-installation)
-    - [pip (x86 ARM)](#pip-x86--arm)
+    - [pip (x86 + ARM)](#pip-x86--arm)
   - [More installation methods](#more-installation-methods)
     - [Ubuntu (18.10 and newer)](#ubuntu-1810-and-newer)
     - [Ubuntu (18.04, 16.04)](#ubuntu-1804-1604)
@@ -37,7 +37,6 @@ Stress-Terminal UI, s-tui, monitors CPU temperature, frequency, power and utiliz
   - [FAQ](#faq)
   - [Development](#development)
   - [Contributing](#contributing)
-  - [Tip](#tip)
 
 ## What it does
 
@@ -75,10 +74,10 @@ sudo pip install s-tui
 
 You might need to install `python-dev` first
 
-Installation in virtualenv with [pipsi](https://github.com/mitsuhiko/pipsi):
+Installation in an isolated environment with [pipx](https://github.com/pypa/pipx):
 
 ```
-pipsi install s-tui
+pipx install s-tui
 ```
 
 ## More installation methods
@@ -145,6 +144,7 @@ At the bottom, all sensors reading are presented in text form.
 * If you wish to alternate stress defaults, you can do it in <Stress options>
 * Select graphs to display in the <Graphs> menu
 * Select summaries to display in the <Summaries> menu
+* Change time between updates using the 'Refresh' field
 * Use the <Reset> button to reset graphs and statistics
 * If your system supports it, you can use the UTF-8 button to get a smoother graph
 * Save your current configuration with the <Save Settings> button
@@ -152,7 +152,7 @@ At the bottom, all sensors reading are presented in text form.
 
 * Run `s-tui --help` to get this message and additional cli options
 
-optional arguments:
+options:
   -h, --help            show this help message and exit
   -d, --debug           Output debug log to _s-tui.log
   --debug-file DEBUG_FILE
@@ -166,7 +166,8 @@ optional arguments:
   -v, --version         Display version
   -tt T_THRESH, --t_thresh T_THRESH
                         High Temperature threshold. Default: 80
-
+  -r REFRESH_RATE, --refresh-rate REFRESH_RATE
+                        Refresh rate in seconds. Overrides saved settings. Default: 2.0
 ```
 
 ## Throttle Indicators
@@ -207,7 +208,7 @@ forced that far down.
 | `Tc`  | Core thermal throttle                        |
 | `Tp`  | Package thermal throttle (affects all cores) |
 
-When a temperature sensor exceeds the `high` value defined by the sensor, or a user configured threshold (default 80°C), the sensor summary text summary and associated graph will change color to indicate this.
+When a temperature sensor exceeds the `high` value defined by the sensor, or a user configured threshold (default 80°C), the sensor summary text and associated graph will change color to indicate this.
 
 ## Dependencies
 
@@ -290,10 +291,10 @@ s-tui uses [urwid](https://github.com/urwid/urwid) as a graphical engine. urwid 
 ## FAQ
 
 **Q**: How is this different from htop?  
-**A**: s-tui is not a processes monitor like htop. The purpose is to monitor your CPU statistics and have an option to test the system under heavy load. (Think AIDA64 stress test, not task manager).
+**A**: s-tui is not a process monitor like htop. The purpose is to monitor your CPU statistics and have an option to test the system under heavy load. (Think AIDA64 stress test, not task manager).
 
 **Q**: I am using the TTY with no X server and s-tui crashes on start  
-**A**: By default, s-tui is handles mouse inputs. This causes some systems to crash. Try running `s-tui --no-mouse`
+**A**: By default, s-tui handles mouse inputs. This causes some systems to crash. Try running `s-tui --no-mouse`
 
 **Q**: I am not seeing all the stats in the sidebar.  
 **A**: The sidebar is scrollable, you can scroll down with `DOWN` or `j` or scroll to the bottom with `PG-DN` or `G`. You might consider also decreasing the size of the font that you use in your terminal.:)
@@ -337,10 +338,3 @@ New issues and Pull Requests are welcome :)
 If you notice a bug, please report it as a new issue, using the provided template.
 
 To open a Pull Request, please see [CONTRIBUTING](https://github.com/amanusk/s-tui/blob/master/CONTRIBUTING.md) for more information.
-
-## Tip
-
-If you like this work, please star it on GitHub.
-
-BTC: `1PPhYgecwvAN7utN2EotgTfy2mmLqzF8m3`  
-ETH: `0xc169699A825066f2F07E0b29C4082094b32A3F3e`
