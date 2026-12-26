@@ -27,6 +27,7 @@ Stress-Terminal UI, s-tui, monitors CPU temperature, frequency, power and utiliz
     - [OpenSUSE](#opensuse)
     - [Fedora](#fedora)
   - [Options](#options)
+  - [Power readings](#power-readings)
   - [Throttle Indicators](#throttle-indicators)
   - [Dependencies](#dependencies)
   - [Configuration](#configuration)
@@ -169,6 +170,42 @@ options:
   -r REFRESH_RATE, --refresh-rate REFRESH_RATE
                         Refresh rate in seconds. Overrides saved settings. Default: 2.0
 ```
+
+## Power readings
+
+The Power section displays watts (W), calculated from the change in energy
+between readings divided by the elapsed time. The available domains depend on
+your processor, kernel driver and access to its energy counters.
+
+Typical Intel RAPL labels are:
+
+| Label | What it measures |
+| ----- | ---------------- |
+| `package-0,0` | The reported power of CPU package 0. |
+| `core,0` | The core power domain of a package, not just CPU core 0. |
+| `uncore,0` | A non-core power domain (often integrated graphics, depending on the processor). |
+| `dram,0` | The memory power domain, on CPUs that expose it. |
+| `psys,0` | Platform-level power; its coverage depends on the system and is not a wall-outlet measurement. |
+
+The number before the comma in `package-0,0` comes from the driver. The suffix
+`,0` is s-tui's zero-based occurrence index for a given sensor name: a second
+sensor also named `core` becomes `core,1`. It is not a core or socket ID.
+
+You can inspect the actual names of the RAPL domains exposed on a Linux system
+with this read-only command:
+
+```sh
+for zone in /sys/class/powercap/intel-rapl:*/name; do
+    [ -r "$zone" ] && printf '%s: %s\n' "${zone%/name}" "$(cat "$zone")"
+done
+```
+
+See the [Linux powercap documentation](https://www.kernel.org/doc/html/latest/power/powercap/powercap.html)
+for how the zones relate to each other. Some domains overlap (a package can
+include its core domain), so adding every displayed value is not a reliable
+way to calculate total system power. AMD energy sensors can use different
+names, such as `Esocket0`, `Ecore0`, `Package 1` or `Core 1`, depending on the
+reader used.
 
 ## Throttle Indicators
 
