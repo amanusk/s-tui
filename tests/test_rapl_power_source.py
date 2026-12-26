@@ -47,6 +47,21 @@ class TestRaplPowerSourceInit:
         sensors = src.get_sensor_list()
         assert len(sensors) == 2
 
+    def test_sensor_suffix_disambiguates_duplicate_labels(self, mock_power_reader):
+        mock_power_reader.read_power.return_value = [
+            RaplStats(label="package-0", current=1000000.0, max=0.0),
+            RaplStats(label="core", current=500000.0, max=0.0),
+            RaplStats(label="package-1", current=1000000.0, max=0.0),
+            RaplStats(label="core", current=500000.0, max=0.0),
+        ]
+        src = RaplPowerSource()
+        assert src.get_sensor_list() == [
+            "package-0,0",
+            "core,0",
+            "package-1,0",
+            "core,1",
+        ]
+
     def test_pallet(self, mock_power_reader):
         src = RaplPowerSource()
         assert "power" in src.get_pallet()[0]
