@@ -118,6 +118,52 @@ class TestUtilCoreCountChanges:
         }
         affinity.assert_not_called()
 
+    def test_online_core_changes_without_count_change(self, mocker, tmp_path):
+        """A core can replace another between two samples of the same length."""
+        mocker.patch.object(UtilSource, "_get_total_core_count", return_value=3)
+        mocker.patch("psutil.cpu_percent", side_effect=[[10, 20], [30, 40]])
+        online = tmp_path / "online"
+        mocker.patch("s_tui.sources.source.ONLINE_CPU_LIST_PATH", online)
+        src = UtilSource()
+
+        online.write_text("0,2\n")
+        src.update()
+        assert src.get_sensors_summary()["Core 1"] == "N/A"
+
+        online.write_text("0-1\n")
+        src.update()
+        assert src.get_sensors_summary() == {
+            "Avg": "35.0",
+            "Core 0": "30.0",
+            "Core 1": "40.0",
+            "Core 2": "N/A",
+        }
+
+    @pytest.mark.parametrize("ids", [None, [0, 1, 2]])
+    def test_online_ids_unavailable_then_recover(self, mocker, ids):
+        """A failed lookup must not shrink the reading list or stick forever."""
+        mocker.patch.object(UtilSource, "_get_total_core_count", return_value=3)
+        mocker.patch(
+            "psutil.cpu_percent", side_effect=[[10, 20], [30, 40], [50, 60, 70]]
+        )
+        mocker.patch.object(
+            UtilSource, "_get_online_cpu_ids", side_effect=[ids, [0, 2]]
+        )
+        src = UtilSource()
+
+        src.update()
+        assert len(src.get_reading_list()) == len(src.get_sensor_list())
+        assert src.get_sensors_summary()["Avg"] == "15.0"
+        assert src.sensor_available[1:] == [False] * 3
+
+        src.update()
+        assert src.get_sensors_summary()["Core 1"] == "N/A"
+        assert src.get_sensors_summary()["Core 2"] == "40.0"
+
+        src.update()
+        assert src.get_reading_list() == [60.0, 50.0, 60.0, 70.0]
+        assert all(src.sensor_available)
+
     def test_core_count_shrinks(self, mocker):
         """Simulate a core going offline mid-run.
 

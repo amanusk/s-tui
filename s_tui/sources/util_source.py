@@ -52,12 +52,6 @@ class UtilSource(Source):
         self.last_measurement = [0.0] * len(self.available_sensors)
         self.sensor_available = [True] * len(self.available_sensors)
 
-        # Affinity cache — refreshed in update() when online core count changes.
-        # Only consulted when psutil returns fewer per-cpu entries than total_cores
-        # (real offline cores), so process affinity from taskset doesn't hide cores.
-        self._cached_online_ids: list[int] | None = None
-        self._cached_online_len = -1  # force refresh on first update()
-
     def update(self) -> None:
         try:
             per_cpu = psutil.cpu_percent(interval=0.0, percpu=True)
@@ -79,17 +73,14 @@ class UtilSource(Source):
             self.last_measurement[0] = sum(per_cpu[:num_cores]) / num_cores
             return
 
-        # Fewer entries than cores → some cores are truly offline (chcpu -d).
-        # Re-query affinity only when the online count changes.
-        if len(per_cpu) != self._cached_online_len:
-            self._cached_online_ids = self._get_online_cpu_ids()
-            self._cached_online_len = len(per_cpu)
-
-        online_ids = self._cached_online_ids
-
-        if online_ids is None:
-            avg = sum(per_cpu) / len(per_cpu)
-            self.last_measurement = [avg] + [float(v) for v in per_cpu]
+        # The set of online CPUs can change even when its size stays the same.
+        # Only look up IDs for partial samples, leaving the common path above alone.
+        online_ids = self._get_online_cpu_ids()
+        if online_ids is None or len(online_ids) != len(per_cpu):
+            # The topology may have changed between the two reads. Keep the
+            # average, but don't assign readings to cores we can't identify.
+            self.last_measurement[0] = sum(per_cpu) / len(per_cpu)
+            self.sensor_available[1:] = [False] * num_cores
             return
 
         # cpu_percent(percpu=True) drops offline cores and shifts indices,
