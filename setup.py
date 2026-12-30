@@ -40,7 +40,7 @@ setup(
         "Topic :: System :: Monitoring",
     ],
     install_requires=[
-        "urwid>=3.0.2",
+        "urwid>=2.3.4",
         "psutil>=7.0.0",
     ],
     extras_require={

@@ -91,6 +91,10 @@ class SensorsMenu:
                 )
                 # uncheckall_button._label.align = "center"
                 col_selector_buttons.append(uncheckall_button)
+            else:
+                # Avoid an empty Pile, which has no flow sizing in newer urwid
+                # and triggers a ColumnsWarning inside flow Columns.
+                col_selector_buttons.append(urwid.Text(""))
 
             sensor_title_and_buttons = [sensor_title] + self.sensor_button_dict[
                 source_name
@@ -102,9 +106,10 @@ class SensorsMenu:
             selector_buttons_column_list.append(urwid.Pile(listw))
 
         sensor_select_widget = urwid.Columns(sensor_column_list)
-        selector_buttons_widget = urwid.Columns(
-            selector_buttons_column_list, box_columns=[0, 1]
-        )
+        # Keep these flow columns (like sensor_select_widget). Marking Pile
+        # columns as box_columns makes urwid 2.3.x pass box sizes down to
+        # flow Buttons and Text, raising ValueError on render.
+        selector_buttons_widget = urwid.Columns(selector_buttons_column_list)
 
         list_temp = [sensor_select_widget, selector_buttons_widget, if_buttons]
         listw = urwid.SimpleFocusListWalker(list_temp)
