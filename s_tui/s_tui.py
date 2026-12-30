@@ -756,6 +756,16 @@ class GraphController:
         if user_config_file_exists():
             self.conf = configparser.ConfigParser(delimiters="=")
             self.conf.read(get_user_config_file())
+            # Configs saved before the section name typo fix (up to 1.1.4)
+            # used [GraphControll]. Merge its raw options into [GraphControl]
+            # so settings survive upgrades; values already present in
+            # [GraphControl] take precedence.
+            if self.conf.has_section("GraphControll"):
+                if not self.conf.has_section("GraphControl"):
+                    self.conf.add_section("GraphControl")
+                for option, value in self.conf.items("GraphControll", raw=True):
+                    if not self.conf.has_option("GraphControl", option):
+                        self.conf.set("GraphControl", option, value)
         else:
             logging.debug("Config file not found")
 
