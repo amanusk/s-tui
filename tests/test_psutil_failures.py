@@ -85,6 +85,37 @@ class TestFreqSourceFailures:
         src.update()
         assert not any(src.sensor_available[1:])
 
+    def test_cpu_freq_unicodedecodeerror_on_init(self, mocker):
+        """FreeBSD psutil.cpu_freq() can raise UnicodeDecodeError on decode."""
+        mocker.patch(
+            "psutil.cpu_freq",
+            side_effect=UnicodeDecodeError(
+                "utf-8", b"\x80", 64, 65, "invalid start byte"
+            ),
+        )
+        src = FreqSource()
+        assert isinstance(src, FreqSource)
+        assert src.top_freq == 0.0
+
+    def test_cpu_freq_unicodedecodeerror_on_update(self, mocker):
+        """A psutil UnicodeDecodeError during update should not crash the source."""
+        per_cpu = [type("Freq", (), {"current": 2400.0, "min": 800.0, "max": 3600.0})()]
+        overall = per_cpu[0]
+
+        def cpu_freq(percpu=False):
+            return per_cpu if percpu else overall
+
+        mocker.patch("psutil.cpu_freq", side_effect=cpu_freq)
+        src = FreqSource()
+        mocker.patch(
+            "psutil.cpu_freq",
+            side_effect=UnicodeDecodeError(
+                "utf-8", b"\x80", 64, 65, "invalid start byte"
+            ),
+        )
+        src.update()
+        assert not any(src.sensor_available[1:])
+
     def test_cpu_freq_returns_none(self, mocker):
         """If cpu_freq returns None (no frequency info), handle gracefully."""
         import contextlib

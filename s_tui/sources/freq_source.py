@@ -69,15 +69,16 @@ class FreqSource(Source):
         )
 
         # cpu_freq can raise NotImplementedError if cores are offline at startup,
-        # and SystemError on Apple M5 with psutil 7.2.2 (giampaolo/psutil#2841)
+        # SystemError on Apple M5 with psutil 7.2.2 (giampaolo/psutil#2841),
+        # and UnicodeDecodeError (a ValueError) on FreeBSD
         try:
             per_cpu_freq = psutil.cpu_freq(True)
-        except (OSError, NotImplementedError, TypeError, SystemError):
+        except (OSError, NotImplementedError, TypeError, SystemError, ValueError):
             per_cpu_freq = None
 
         try:
             overall_freq = psutil.cpu_freq(False)
-        except (OSError, NotImplementedError, TypeError, SystemError):
+        except (OSError, NotImplementedError, TypeError, SystemError, ValueError):
             overall_freq = None
 
         total_cores = self._get_total_core_count()
@@ -210,6 +211,7 @@ class FreqSource(Source):
             NotImplementedError,
             TypeError,
             SystemError,
+            ValueError,
         ) as e:
             logging.debug("cpu_freq() raised %s: %s", type(e).__name__, e)
             for i in range(1, len(self.sensor_available)):
